@@ -2,6 +2,13 @@
 
 ## 📋 Prompts Disponibles
 
+> **Argumentos de lista:** en MCP, `prompts/get` solo admite argumentos de tipo texto.
+> Los argumentos que representan listas (`restrictions`, `defending_types`, `user_team`,
+> `opponent_team`, `team`, `focus_areas`) se envían como **un solo string separado por comas**,
+> por ejemplo `"team": "gengar,mewtwo,dragonite"`. El servidor recorta espacios, descarta
+> elementos vacíos (`" gengar , mewtwo ,, "` → `gengar`, `mewtwo`) y usa como máximo 6 Pokémon
+> por equipo. También tolera corchetes y comillas (`'["gengar","mewtwo"]'`).
+
 ### 🎓 Prompts Educativos
 
 #### 1. Análisis de Pokémon (`educational/pokemon-analysis`)
@@ -25,12 +32,12 @@ Guía para construir equipos Pokémon efectivos.
 **Parámetros:**
 - `theme`: "balanced", "offensive", "defensive", "type-specific" (default: "balanced")
 - `format`: "casual", "competitive", "tournament" (default: "casual")
-- `restrictions`: Lista opcional de restricciones
+- `restrictions`: Restricciones opcionales, separadas por comas (ej. `"no-legendaries,gen-1-only"`)
 
 **Ejemplos de uso:**
 ```
 @educational/team-building theme="offensive" format="competitive"
-@educational/team-building theme="defensive" format="tournament" restrictions=["no-legendaries", "gen-1-only"]
+@educational/team-building theme="defensive" format="tournament" restrictions="no-legendaries,gen-1-only"
 @educational/team-building theme="type-specific" format="casual"
 ```
 
@@ -40,12 +47,12 @@ Aprende sobre efectividad de tipos Pokémon.
 **Parámetros:**
 - `scenario`: "learning", "quiz", "battle-analysis" (default: "learning")
 - `attacking_type`: Tipo atacante específico (opcional)
-- `defending_types`: Lista de tipos defensores (opcional)
+- `defending_types`: Tipos defensores separados por comas (opcional, ej. `"water,grass"`)
 
 **Ejemplos de uso:**
 ```
 @educational/type-effectiveness scenario="quiz" attacking_type="fire"
-@educational/type-effectiveness scenario="battle-analysis" attacking_type="water" defending_types=["fire", "ground"]
+@educational/type-effectiveness scenario="battle-analysis" attacking_type="water" defending_types="fire,ground"
 @educational/type-effectiveness scenario="learning"
 ```
 
@@ -55,15 +62,15 @@ Aprende sobre efectividad de tipos Pokémon.
 Desarrolla estrategias para batallas competitivas.
 
 **Parámetros:**
-- `user_team` (requerido): Lista de nombres de Pokémon en tu equipo
-- `opponent_team`: Lista de Pokémon del oponente (opcional)
+- `user_team` (requerido): Nombres de Pokémon de tu equipo, separados por comas (máx. 6; el resto se ignora)
+- `opponent_team`: Pokémon del oponente separados por comas (opcional, máx. 6)
 - `battle_format`: "singles", "doubles", "multi" (default: "singles")
 - `strategy_focus`: "offensive", "defensive", "balanced", "utility" (default: "balanced")
 
 **Ejemplos de uso:**
 ```
-@battle/strategy user_team=["pikachu", "charizard", "blastoise"] battle_format="singles" strategy_focus="offensive"
-@battle/strategy user_team=["alakazam", "machamp", "gengar"] opponent_team=["dragonite", "tyranitar", "metagross"] battle_format="doubles"
+@battle/strategy user_team="pikachu,charizard,blastoise" battle_format="singles" strategy_focus="offensive"
+@battle/strategy user_team="alakazam,machamp,gengar" opponent_team="dragonite,tyranitar,metagross" battle_format="doubles"
 ```
 
 #### 2. Análisis de Matchup (`battle/matchup-analysis`)
@@ -85,14 +92,14 @@ Analiza enfrentamientos específicos entre Pokémon.
 Analiza la composición y efectividad de un equipo.
 
 **Parámetros:**
-- `team` (requerido): Lista de nombres de Pokémon
+- `team` (requerido): Nombres de Pokémon separados por comas (máx. 6; el resto se ignora)
 - `analysis_depth`: "quick", "standard", "comprehensive" (default: "standard")
-- `focus_areas`: Lista de áreas específicas a analizar (opcional)
+- `focus_areas`: Áreas a analizar separadas por comas (opcional, ej. `"offense,synergy"`)
 
 **Ejemplos de uso:**
 ```
-@battle/team-preview team=["pikachu", "charizard", "blastoise", "venusaur", "alakazam", "machamp"] analysis_depth="comprehensive"
-@battle/team-preview team=["dragonite", "tyranitar", "metagross"] analysis_depth="quick" focus_areas=["offense", "synergy"]
+@battle/team-preview team="pikachu,charizard,blastoise,venusaur,alakazam,machamp" analysis_depth="comprehensive"
+@battle/team-preview team="dragonite,tyranitar,metagross" analysis_depth="quick" focus_areas="offense,synergy"
 ```
 
 ## 🚀 Consejos de Uso
@@ -109,12 +116,12 @@ Analiza la composición y efectividad de un equipo.
 
 ### 3. **Construcción de equipos temáticos**
 ```
-@educational/team-building theme="type-specific" format="competitive" restrictions=["fire-type-focus"]
+@educational/team-building theme="type-specific" format="competitive" restrictions="fire-type-focus"
 ```
 
 ### 4. **Análisis de batalla completo**
 ```
-@battle/strategy user_team=["garchomp", "rotom-wash", "ferrothorn", "latios", "heatran", "tyranitar"] opponent_team=["dragonite", "skarmory", "blissey"] battle_format="singles" strategy_focus="balanced"
+@battle/strategy user_team="garchomp,rotom-wash,ferrothorn,latios,heatran,tyranitar" opponent_team="dragonite,skarmory,blissey" battle_format="singles" strategy_focus="balanced"
 ```
 
 ### 5. **Entrenamiento con quiz**
@@ -130,14 +137,14 @@ Analiza la composición y efectividad de un equipo.
 3. Primer equipo: `@educational/team-building theme="balanced" format="casual"`
 
 ### Para Jugadores Intermedios:
-1. Estrategia de batalla: `@battle/strategy user_team=["your-team"] battle_format="singles"`
+1. Estrategia de batalla: `@battle/strategy user_team="your-team" battle_format="singles"`
 2. Análisis de matchups: `@battle/matchup-analysis pokemon1="your-pokemon" pokemon2="opponent-pokemon"`
-3. Mejora de equipos: `@battle/team-preview team=["your-team"] analysis_depth="standard"`
+3. Mejora de equipos: `@battle/team-preview team="your-team" analysis_depth="standard"`
 
 ### Para Jugadores Avanzados:
 1. Meta analysis: `@educational/pokemon-analysis pokemon_name="meta-pokemon" analysis_type="competitive" user_level="advanced"`
-2. Estrategia competitiva: `@battle/strategy user_team=["competitive-team"] opponent_team=["known-threats"] battle_format="singles" strategy_focus="utility"`
-3. Análisis profundo: `@battle/team-preview team=["full-team"] analysis_depth="comprehensive" focus_areas=["synergy", "coverage", "meta"]`
+2. Estrategia competitiva: `@battle/strategy user_team="competitive-team" opponent_team="known-threats" battle_format="singles" strategy_focus="utility"`
+3. Análisis profundo: `@battle/team-preview team="full-team" analysis_depth="comprehensive" focus_areas="synergy,coverage,meta"`
 
 ## 🔧 Troubleshooting
 
@@ -148,6 +155,6 @@ Analiza la composición y efectividad de un equipo.
 
 ### Mejores Prácticas:
 1. Usa nombres de Pokémon en inglés y minúsculas
-2. Para listas, separa con comas: `["pokemon1", "pokemon2", "pokemon3"]`
+2. Para listas, usa un solo texto separado por comas: `"pokemon1,pokemon2,pokemon3"` (máx. 6 Pokémon por equipo)
 3. Especifica el nivel de usuario apropiado para obtener respuestas relevantes
 4. Combina diferentes prompts para análisis completos

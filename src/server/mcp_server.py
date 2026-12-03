@@ -91,6 +91,22 @@ def _prompt_messages(result: GetPromptResult) -> list[Message]:
     return [Message(m.content, role=m.role) for m in result.messages]
 
 
+# MCP `prompts/get` only carries string arguments, so list-like prompt arguments
+# are declared `str` and split here: "gengar, mewtwo ," -> ["gengar", "mewtwo"].
+# Brackets and quotes around items are dropped too, so a JSON-style list
+# ('["gengar","mewtwo"]') also works.
+PROMPT_TEAM_MAX = 6
+_CSV_ITEM_STRIP = " \t\n[]\"'"
+
+
+def _split_csv(value: str | None) -> list[str]:
+    """Split a comma-separated prompt argument into clean, non-empty items."""
+    if not value:
+        return []
+    items = (part.strip(_CSV_ITEM_STRIP) for part in value.split(","))
+    return [item for item in items if item]
+
+
 # UI-bound tools must be declared before MCPServer consumes the extension.
 @apps.tool(resource_uri=CARD_URI)
 async def get_pokemon_info(name_or_id: str) -> CallToolResult:
@@ -398,25 +414,27 @@ async def pokemon_analysis_prompt(
 async def team_building_prompt(
     theme: str = "balanced",
     format: str = "casual",
-    restrictions: list[str] | None = None,
+    restrictions: str | None = None,
 ) -> list[Message]:
     """Educational prompt for team building guidance.
 
     Args:
         theme: Team theme (balanced, offensive, defensive, type-specific)
         format: Battle format (casual, competitive, tournament)
-        restrictions: Optional restrictions (no legendaries, specific generation, etc.)
+        restrictions: Optional comma-separated restrictions
+            (e.g. "no legendaries, gen 1 only")
     """
+    restriction_list = _split_csv(restrictions)
     logger.info(
         "team_building_prompt called",
         theme=theme,
         format=format,
-        restrictions=restrictions,
+        restrictions=restriction_list,
     )
 
     try:
         result = await educational_prompts.create_team_building_prompt(
-            theme, format, restrictions
+            theme, format, restriction_list or None
         )
         return _prompt_messages(result)
     except Exception as e:
@@ -428,25 +446,27 @@ async def team_building_prompt(
 async def type_effectiveness_prompt(
     scenario: str = "learning",
     attacking_type: str | None = None,
-    defending_types: list[str] | None = None,
+    defending_types: str | None = None,
 ) -> list[Message]:
     """Educational prompt for type effectiveness learning.
 
     Args:
         scenario: Learning scenario (learning, quiz, battle-analysis)
         attacking_type: Specific attacking type to focus on
-        defending_types: Specific defending types to analyze
+        defending_types: Comma-separated defending types to analyze
+            (e.g. "water,grass")
     """
+    defending_list = _split_csv(defending_types)
     logger.info(
         "type_effectiveness_prompt called",
         scenario=scenario,
         attacking_type=attacking_type,
-        defending_types=defending_types,
+        defending_types=defending_list,
     )
 
     try:
         result = await educational_prompts.create_type_effectiveness_prompt(
-            scenario, attacking_type, defending_types
+            scenario, attacking_type, defending_list or None
         )
         return _prompt_messages(result)
     except Exception as e:
@@ -457,30 +477,34 @@ async def type_effectiveness_prompt(
 # Battle Prompts
 @app.prompt("battle/strategy")
 async def battle_strategy_prompt(
-    user_team: list[str],
-    opponent_team: list[str] | None = None,
+    user_team: str,
+    opponent_team: str | None = None,
     battle_format: str = "singles",
     strategy_focus: str = "balanced",
 ) -> list[Message]:
     """Battle strategy planning prompt.
 
     Args:
-        user_team: List of Pokemon names in user's team (up to 6; extras are ignored)
-        opponent_team: Optional list of opponent's Pokemon (up to 6; extras are ignored)
+        user_team: Comma-separated Pokemon names in the user's team
+            (e.g. "pikachu,charizard"); up to 6, extras are ignored
+        opponent_team: Optional comma-separated opponent Pokemon names;
+            up to 6, extras are ignored
         battle_format: singles, doubles, or multi
         strategy_focus: offensive, defensive, balanced, or utility
     """
+    user_list = _split_csv(user_team)[:PROMPT_TEAM_MAX]
+    opponent_list = _split_csv(opponent_team)[:PROMPT_TEAM_MAX]
     logger.info(
         "battle_strategy_prompt called",
-        user_team=user_team,
-        opponent_team=opponent_team,
+        user_team=user_list,
+        opponent_team=opponent_list,
         battle_format=battle_format,
         strategy_focus=strategy_focus,
     )
 
     try:
         result = await battle_prompts.create_battle_strategy_prompt(
-            user_team, opponent_team, battle_format, strategy_focus
+            user_list, opponent_list or None, battle_format, strategy_focus
         )
         return _prompt_messages(result)
     except Exception as e:
@@ -520,27 +544,31 @@ async def matchup_analysis_prompt(
 
 @app.prompt("battle/team-preview")
 async def team_preview_prompt(
-    team: list[str],
+    team: str,
     analysis_depth: str = "standard",
-    focus_areas: list[str] | None = None,
+    focus_areas: str | None = None,
 ) -> list[Message]:
     """Team preview analysis prompt.
 
     Args:
-        team: List of Pokemon names to analyze (up to 6; extras are ignored)
+        team: Comma-separated Pokemon names to analyze
+            (e.g. "gengar,mewtwo,dragonite"); up to 6, extras are ignored
         analysis_depth: quick, standard, or comprehensive
-        focus_areas: specific areas to focus on (offense, defense, synergy, etc.)
+        focus_areas: Optional comma-separated areas to focus on
+            (e.g. "offense,synergy")
     """
+    team_list = _split_csv(team)[:PROMPT_TEAM_MAX]
+    focus_list = _split_csv(focus_areas)
     logger.info(
         "team_preview_prompt called",
-        team=team,
+        team=team_list,
         analysis_depth=analysis_depth,
-        focus_areas=focus_areas,
+        focus_areas=focus_list,
     )
 
     try:
         result = await battle_prompts.create_team_preview_prompt(
-            team, analysis_depth, focus_areas
+            team_list, analysis_depth, focus_list or None
         )
         return _prompt_messages(result)
     except Exception as e:
